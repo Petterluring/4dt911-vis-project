@@ -152,10 +152,11 @@ export default function Explorer() {
     ? new Set(comparableListings.map(listing => listing.id)) : null, [positioningActive, comparableListings]);
   const mapListings = useMemo(() => {
     if (!comparableIds) return listings;
+    if (!showListings) return comparableListings;
     const displayed = new Map(listings.map(listing => [listing.id, listing]));
     for (const listing of comparableListings) displayed.set(listing.id, listing);
     return [...displayed.values()];
-  }, [listings, comparableIds, comparableListings]);
+  }, [listings, comparableIds, comparableListings, showListings]);
   const highlightedPriceIds = positioningActive ? positioning.highlightedPriceIds : null;
   const histogramMapIds = useMemo(() => highlightedPriceIds && mapListings.some(listing => highlightedPriceIds.has(listing.id))
     ? highlightedPriceIds : null, [highlightedPriceIds, mapListings]);
@@ -195,7 +196,7 @@ export default function Explorer() {
             onHoverListing={listingChartActive ? setHoveredListingId : undefined} onViewportChange={setMapBounds}
             onSelectGroup={!clusteringActive && data.listings.status === 'success' ? selectGroup : undefined}
             metric={metric} selectedDistrict={clusteringActive ? null : selectedDistrict} hoveredDistrict={clusteringActive ? null : hoveredDistrict}
-            showListings={clusteringActive || showListings} showBasemap={basemapVisible} showDistricts={!clusteringActive && showDistricts} focusRequest={focusRequest}
+            showListings={clusteringActive || showListings || Boolean(comparableIds)} showBasemap={basemapVisible} showDistricts={!clusteringActive && showDistricts} focusRequest={focusRequest}
             listingColor={clusteringActive ? clustering.listingColor : showListingPriceScale ? undefined : housingListingColor}
             highlightedListingIds={clusteringActive ? clustering.highlightedIds : undefined}
             searchArea={clusteringActive ? clustering.searchArea : undefined}
@@ -257,7 +258,8 @@ export default function Explorer() {
               <p>{showListingPriceScale && <><span className="missing-key listing-missing-key" /> No data</>}
                 <span className="selected-key listing-selected-key" /> {comparableIds ? 'In comparison' : 'Selected listing'}</p>
               {comparableIds && !histogramMapIds && <p><span className="comparable-key" /> Comparable listing</p>}
-              {histogramMapIds && <p><span className="comparable-key" style={{ borderColor: CHART_COLORS.priceRange }} /> Selected price ranges</p>}
+              {histogramMapIds && <p><span style={{ color: CHART_COLORS.priceRange, WebkitTextStroke: '0 ' }}>☆</span> Selected price ranges</p>}
+              {histogramMapIds && comparableIds && <p><span className="comparable-key" /> Comparable, outside selected ranges</p>}
             </section>}
           </div>}
           {clusteringActive && <ClusterMapLegend state={clustering} />}

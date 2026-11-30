@@ -8,7 +8,7 @@ export const METRICS: Record<PriceMetric, { label: string; unit: string }> = {
   average_airbnb_price: { label: 'Average Airbnb price', unit: 'SEK / night' },
   median_airbnb_price: { label: 'Median Airbnb price', unit: 'SEK / night' },
 };
-export const CHART_COLORS = { low: '#DFEFF0', high: '#167D8D', selected: '#E89A45', missing: '#DCE4E8', priceRange: '#075985' };
+export const CHART_COLORS = { low: '#DFEFF0', high: '#167D8D', selected: '#E89A45', missing: '#DCE4E8', priceRange: '#C2410C' };
 export function isDistrict(value: unknown): value is District {
   return typeof value === 'string' && (DISTRICTS as readonly string[]).includes(value);
 }
