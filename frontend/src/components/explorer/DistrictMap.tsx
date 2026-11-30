@@ -44,6 +44,16 @@ interface Props {
   onSelect: (district: District) => void;
   onSelectListing?: (listing: ListingLocation) => void;
 }
+function starPath(context: CanvasRenderingContext2D, x: number, y: number, outer: number) {
+  const inner = outer * .45;
+  for (let point = 0; point < 10; point++) {
+    const radius = point % 2 ? inner : outer, angle = -Math.PI / 2 + point * Math.PI / 5;
+    const px = x + Math.cos(angle) * radius, py = y + Math.sin(angle) * radius;
+    if (point) context.lineTo(px, py); else context.moveTo(px, py);
+  }
+  context.closePath();
+}
+
 export default function DistrictMap({ geometry, prices, listings, metric, selectedDistrict,
   hoveredDistrict, selectedListingId, showListings, showBasemap, showDistricts, focusRequest, onHover, onSelect, onSelectListing, groupIds, comparableIds, histogramIds, comparisonIds, onSelectGroup, listingScale, onDetailZoom, listingColor, highlightedListingIds, searchArea,
   linkedListings, hoveredListingId, onHoverListing, onViewportChange }: Props) {
@@ -155,24 +165,30 @@ export default function DistrictMap({ geometry, prices, listings, metric, select
     const radii = markerRadii(transform.k);
     const highlightRadius = Math.max(histogramIds ? 5 : comparableIds ? 4 : 0, radii.normal + 1);
     const highlightStroke = histogramIds ? CHART_COLORS.priceRange : comparableIds ? '#172B36' : CHART_COLORS.selected;
-    function drawMarkers(highlight: boolean) {
+    const unselectedComparable = histogramIds && comparableIds
+      ? (id: string) => comparableIds.has(id) && !histogramIds.has(id) : null;
+    function drawMarkers(highlight: boolean, unselected = false) {
       if (!context) return;
-      const radius = highlight ? highlightRadius : radii.normal;
-      context.strokeStyle = highlight ? highlightStroke : '#FFFFFF';
-      context.lineWidth = highlight ? (histogramIds ? 2.5 : 1.5) : .75;
-      context.globalAlpha = highlight ? .95 : emphasizedIds ? .25 : .65;
+      const radius = highlight || unselected ? highlightRadius : radii.normal;
+      context.strokeStyle = unselected ? '#172B36' : highlight ? highlightStroke : '#FFFFFF';
+      context.lineWidth = highlight ? (histogramIds ? 2.5 : 1.5) : unselected ? 2 : .75;
+      context.globalAlpha = highlight || unselected ? .95 : emphasizedIds ? .25 : .65;
       for (const listing of listings) {
-        if (Boolean(emphasizedIds?.has(listing.id)) !== highlight) continue;
+        if (unselected) {
+          if (!unselectedComparable?.(listing.id)) continue;
+        } else if (Boolean(emphasizedIds?.has(listing.id)) !== highlight || (!highlight && unselectedComparable?.(listing.id))) continue;
         const [x, y] = transform.apply(project(listing.longitude, listing.latitude));
         if (x < -radius || y < -radius || x > size.width + radius || y > size.height + radius) continue;
         context.beginPath();
         context.fillStyle = listingColor?.(listing) ?? listingScale?.color(listing) ?? CHART_COLORS.high;
-        context.arc(x, y, radius, 0, Math.PI * 2);
+        if (highlight && histogramIds) starPath(context, x, y, radius + 2);
+        else context.arc(x, y, radius, 0, Math.PI * 2);
         context.fill();
         context.stroke();
       }
     }
     drawMarkers(false);
+    if (unselectedComparable) drawMarkers(false, true);
     if (emphasizedIds) drawMarkers(true);
     const selectedListings = listings.filter(listing => listing.id === selectedListingId || comparisonIds?.has(listing.id));
     for (const selected of selectedListings) {
@@ -180,7 +196,7 @@ export default function DistrictMap({ geometry, prices, listings, metric, select
       context.globalAlpha = 1;
       if (histogramIds?.has(selected.id)) {
         context.beginPath();
-        context.arc(x, y, radii.selected + 3, 0, Math.PI * 2);
+        starPath(context, x, y, radii.selected + 5);
         context.strokeStyle = CHART_COLORS.priceRange;
         context.lineWidth = 2;
         context.stroke();
