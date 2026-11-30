@@ -163,15 +163,15 @@ export default function DistrictMap({ geometry, prices, listings, metric, select
     context.clearRect(0, 0, size.width, size.height);
     if (!showListings) return;
     const radii = markerRadii(transform.k);
-    const highlightRadius = Math.max(histogramIds ? 5 : comparableIds ? 4 : 0, radii.normal + 1);
-    const highlightStroke = histogramIds ? CHART_COLORS.priceRange : comparableIds ? '#172B36' : CHART_COLORS.selected;
+    const highlightRadius = Math.max(histogramIds ? 8 : comparableIds ? 4 : 0, radii.normal + 1);
+    const highlightStroke = histogramIds ? '#FFFFFF' : comparableIds ? '#172B36' : CHART_COLORS.selected;
     const unselectedComparable = histogramIds && comparableIds
       ? (id: string) => comparableIds.has(id) && !histogramIds.has(id) : null;
     function drawMarkers(highlight: boolean, unselected = false) {
       if (!context) return;
-      const radius = highlight || unselected ? highlightRadius : radii.normal;
+      const radius = unselected ? Math.max(5, radii.normal + 1) : highlight ? highlightRadius : radii.normal;
       context.strokeStyle = unselected ? '#172B36' : highlight ? highlightStroke : '#FFFFFF';
-      context.lineWidth = highlight ? (histogramIds ? 2.5 : 1.5) : unselected ? 2 : .75;
+      context.lineWidth = highlight ? (histogramIds ? 1 : 1.5) : unselected ? 2 : .75;
       context.globalAlpha = highlight || unselected ? .95 : emphasizedIds ? .25 : .65;
       for (const listing of listings) {
         if (unselected) {
@@ -181,7 +181,7 @@ export default function DistrictMap({ geometry, prices, listings, metric, select
         if (x < -radius || y < -radius || x > size.width + radius || y > size.height + radius) continue;
         context.beginPath();
         context.fillStyle = listingColor?.(listing) ?? listingScale?.color(listing) ?? CHART_COLORS.high;
-        if (highlight && histogramIds) starPath(context, x, y, radius + 2);
+        if (highlight && histogramIds) starPath(context, x, y, radius + 5);
         else context.arc(x, y, radius, 0, Math.PI * 2);
         context.fill();
         context.stroke();
@@ -196,7 +196,7 @@ export default function DistrictMap({ geometry, prices, listings, metric, select
       context.globalAlpha = 1;
       if (histogramIds?.has(selected.id)) {
         context.beginPath();
-        starPath(context, x, y, radii.selected + 5);
+        starPath(context, x, y, radii.selected + 8);
         context.strokeStyle = CHART_COLORS.priceRange;
         context.lineWidth = 2;
         context.stroke();

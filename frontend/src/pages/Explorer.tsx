@@ -5,7 +5,7 @@ import type { ListingFocusRequest, MapBounds } from '../utils/map';
 import { useExplorerData } from '../hooks/useExplorerData';
 import { useListingClusters } from '../hooks/useListingClusters';
 import { usePositioning } from '../hooks/usePositioning';
-import { CHART_COLORS, METRICS, formatNumber, listingPriceScale, metricScale } from '../utils/explorer';
+import { METRICS, formatNumber, listingPriceScale, metricScale } from '../utils/explorer';
 import { fetchAmenities } from '../api/positioning';
 import DistrictMap from '../components/explorer/DistrictMap';
 import DistrictDetails from '../components/explorer/DistrictDetails';
@@ -142,7 +142,6 @@ export default function Explorer() {
       if (current.some(item => item.id === listing.id)) return current.filter(item => item.id !== listing.id);
       return current.length < MAX_COMPARABLE_LISTINGS ? [...current, listing] : current;
     });
-    setShowListings(true);
   }
   const positioningActive = sidebar === 'positioning';
   const selectedListing = listings.find(listing => listing.id === selectedListingId) ?? null;
@@ -258,7 +257,7 @@ export default function Explorer() {
               <p>{showListingPriceScale && <><span className="missing-key listing-missing-key" /> No data</>}
                 <span className="selected-key listing-selected-key" /> {comparableIds ? 'In comparison' : 'Selected listing'}</p>
               {comparableIds && !histogramMapIds && <p><span className="comparable-key" /> Comparable listing</p>}
-              {histogramMapIds && <p><span style={{ color: CHART_COLORS.priceRange, WebkitTextStroke: '0 ' }}>☆</span> Selected price ranges</p>}
+              {histogramMapIds && <p><span>★</span> Selected price ranges</p>}
               {histogramMapIds && comparableIds && <p><span className="comparable-key" /> Comparable, outside selected ranges</p>}
             </section>}
           </div>}
@@ -287,12 +286,12 @@ export default function Explorer() {
       }}>
       <div className="segmented explorer-sidebar-tabs" role="group" aria-label="Sidebar view">
         <button type="button" aria-pressed={sidebar === 'listings'} onClick={() => setSidebar('listings')}>Filters &amp; Details</button>
-        <button type="button" aria-pressed={positioningActive} onClick={() => { setHoveredListingId(null); setPositioningOpened(true); setSidebar('positioning'); setShowListings(true); setView('map'); }}>Positioning</button>
+        <button type="button" aria-pressed={positioningActive} onClick={() => { setHoveredListingId(null); setPositioningOpened(true); setSidebar('positioning'); setView('map'); }}>Positioning</button>
         <button type="button" aria-pressed={sidebar === 'clustering'} onClick={() => { setHoveredListingId(null); setClusteringOpened(true); setHoveredDistrict(null); setView('map'); setSidebar('clustering'); }}>Clustering</button>
       </div>
       {positioningOpened && <div hidden={sidebar !== 'positioning'}>
         <PropertyPositioning roomTypes={roomTypes} onSelect={toggleComparable} comparisonIds={comparisonIds}
-          positioning={positioning} onCalculate={(input, count) => { setComparison([]); setShowListings(true); positioning.calculate(input, count); }}
+          positioning={positioning} onCalculate={(input, count) => { setComparison([]); positioning.calculate(input, count); }}
           district={positioningDistrict} onDistrict={setPositioningDistrict} amenities={amenities}
           onRetryAmenities={() => { setAmenities({ status: 'loading' }); setAmenityRevision(value => value + 1); }} />
       </div>}
