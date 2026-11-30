@@ -266,7 +266,7 @@ export default function Explorer() {
         {view === 'map' && !positioningActive && (clusteringActive ? <ClusterPricePanel state={clustering} />
           : <ComparisonPanel resource={data.scatterplots} mode={mode} onMode={setMode} selectedDistrict={selectedDistrict}
             hoveredDistrict={hoveredDistrict} onHover={setHoveredDistrict} onSelect={selectDistrict}
-            listingChart={{ view: priceChartView, scope: listingChartScope, axes: listingChartAxes, values: chartValues, emptyMessage: listingChartMessage,
+            listingChart={{ view: priceChartView, scope: listingChartScope, axes: listingChartAxes, values: chartValues, emptyMessage: listingChartMessage, colorOf: listingScale.color,
               onView: next => { setHoveredListingId(null); setPriceChartView(next); },
               onScope: next => { setHoveredListingId(null); setListingChartScope(next); },
               onAxis: (index, axis) => {
