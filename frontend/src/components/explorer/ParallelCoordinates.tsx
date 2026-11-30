@@ -41,6 +41,14 @@ export default function ParallelCoordinates({ axes, rows, hoveredId, onHover }: 
           strokeDasharray={row.hypothetical ? '6 3' : undefined} opacity={dimmed ? .25 : .9} strokeLinejoin="round" pointerEvents="none" />
         <path d={path} fill="none" stroke="transparent" strokeWidth={12} onMouseEnter={() => onHover(row.id)} onMouseLeave={() => onHover(null)}>
           <title>{row.label}</title></path>
+        {row.values.map((value, index) => {
+          if (value == null || row.values[index - 1] != null || row.values[index + 1] != null) return null;
+          return <circle key={axes[index].label} cx={xs[index]} cy={scales[index](value)} r={4}
+            fill={row.hypothetical ? '#172B36' : CHART_COLORS.high} opacity={dimmed ? .25 : .9}
+            onMouseEnter={() => onHover(row.id)} onMouseLeave={() => onHover(null)}>
+            <title>{`${row.label}: ${axes[index].label} ${formatNumber(value)}`}</title>
+          </circle>;
+        })}
       </g>;
     })}
     {hovered && hovered.values.map((value, index) => value == null ? null : <g key={axes[index].label} pointerEvents="none">
