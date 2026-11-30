@@ -196,10 +196,12 @@ export default function DistrictMap({ geometry, prices, listings, metric, select
       context.globalAlpha = 1;
       if (histogramIds?.has(selected.id)) {
         context.beginPath();
-        starPath(context, x, y, radii.selected + 8);
-        context.strokeStyle = CHART_COLORS.priceRange;
+        starPath(context, x, y, highlightRadius + 5);
+        context.fillStyle = listingColor?.(selected) ?? listingScale?.color(selected) ?? CHART_COLORS.high;
+        context.strokeStyle = CHART_COLORS.selected;
         context.lineWidth = 2;
-        context.stroke();
+        context.fill(); context.stroke();
+        continue;
       }
       context.beginPath();
       context.arc(x, y, radii.selected + 2, 0, Math.PI * 2);

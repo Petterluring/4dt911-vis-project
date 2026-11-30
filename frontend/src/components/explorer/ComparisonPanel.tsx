@@ -35,9 +35,11 @@ export default function ComparisonPanel({ resource, mode, onMode, selectedDistri
       prices: resource.data?.prices.flatMap(row => row[housing] == null || row[airbnb] == null ? [] : [{ id: row.district, label: row.district, x: row[housing], y: row[airbnb] }]) ?? [],
     };
   }, [resource.data, mode]);
-  const listingPoints = useMemo(() => (listingChart?.values ?? []).map(values => values.map(({ listing, x, price }) => ({
-    id: listing.id, label: listing.name ?? `Listing #${listing.id}`, x, y: price, listing, color: listingChart?.colorOf(listing),
-  })).sort((a, b) => a.x - b.x || a.y - b.y)), [listingChart?.values, listingChart?.colorOf]);
+  const colorOf = listingChart?.colorOf;
+  const listingValues = listingChart?.values;
+  const listingPoints = useMemo(() => (listingValues ?? []).map(values => values.map(({ listing, x, price }) => ({
+    id: listing.id, label: listing.name ?? `Listing #${listing.id}`, x, y: price, listing, color: colorOf?.(listing),
+  })).sort((a, b) => a.x - b.x || a.y - b.y)), [listingValues, colorOf]);
   const listingsById = useMemo(() => new Map(listingPoints.flatMap(points =>
     points.map(point => [point.id, point.listing] as const))), [listingPoints]);
   const selectListing = listingChart?.onSelect;
