@@ -3,12 +3,12 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { scaleLinear } from 'd3';
 import { layoutBeeswarm } from '../../utils/beeswarm';
 import { CHART_COLORS, formatCompact } from '../../utils/explorer';
-export interface ScatterPoint<Key extends string> { id: Key; label: string; x: number; y: number }
+export interface ScatterPoint<Key extends string> { id: Key; label: string; x: number; y: number; color?: string }
 interface Props<Key extends string> {
   id: string; title: string; subtitle: string; points: ScatterPoint<Key>[];
   kind: 'district' | 'listing'; total?: number; emptyMessage?: string;
   xLabel: string; yLabel: string; xFromZero?: boolean; yFromZero?: boolean; integerX?: boolean;
-  beeswarm?: boolean;
+  beeswarm?: boolean; colorByPrice?: boolean;
   selectedId: Key | null; hoveredId: Key | null;
   headerControls?: ReactNode;
   onHover: (id: Key | null) => void; onSelect: (id: Key) => void;
@@ -23,7 +23,7 @@ function domain(values: number[], fromZero: boolean): [number, number] {
   return [min - padding, max + padding];
 }
 export default function Scatterplot<Key extends string>({ id, title, subtitle, points, kind, total, emptyMessage, xLabel, yLabel,
-  xFromZero = false, yFromZero = false, integerX = false, beeswarm = false, selectedId, hoveredId, headerControls, onHover, onSelect }: Props<Key>) {
+  xFromZero = false, yFromZero = false, integerX = false, beeswarm = false, colorByPrice = false, selectedId, hoveredId, headerControls, onHover, onSelect }: Props<Key>) {
   const container = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 480, height: 164 });
   useEffect(() => {
@@ -62,9 +62,9 @@ export default function Scatterplot<Key extends string>({ id, title, subtitle, p
   const xTickCount = beeswarm ? Math.max(4, Math.floor((width - 74) / 25)) : 4;
   const listingMarks = useMemo(() => listingMode && <g aria-hidden="true">
     {screenPoints.map(point => <circle key={point.id} cx={point.x} cy={point.y} r={scales.radius}
-      fill={CHART_COLORS.high} fillOpacity={.42} stroke="transparent" strokeWidth={4}
+      fill={colorByPrice ? pointsById.get(point.id)?.color ?? CHART_COLORS.high : CHART_COLORS.high} fillOpacity={colorByPrice ? .85 : .42} stroke="transparent" strokeWidth={4}
       onMouseEnter={() => onHover(point.id)} onMouseLeave={() => onHover(null)} onClick={() => onSelect(point.id)} />)}
-  </g>, [listingMode, screenPoints, scales.radius, onHover, onSelect]);
+  </g>, [listingMode, screenPoints, scales.radius, colorByPrice, pointsById, onHover, onSelect]);
   function handleListingKey(event: KeyboardEvent<SVGSVGElement>) {
     const current = points.findIndex(point => point.id === hoveredId);
     if (event.key === 'Enter' || event.key === ' ') {
