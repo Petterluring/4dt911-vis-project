@@ -192,7 +192,9 @@ export default function Explorer() {
             groupIds={clusteringActive || positioningActive ? undefined : groupIds}
             comparableIds={comparableIds} histogramIds={histogramMapIds} comparisonIds={positioningActive ? comparisonIds : undefined}
             linkedListings={linkedListings} hoveredListingId={listingChartActive ? hoveredListingId : null}
-            onHoverListing={listingChartActive ? setHoveredListingId : undefined} onViewportChange={setMapBounds}
+            externalHover={positioningActive ? comparison.find(listing => listing.id === hoveredListingId) ?? null : null}
+            hoverableListings={positioningActive ? comparison : undefined}
+            onHoverListing={listingChartActive || positioningActive ? setHoveredListingId : undefined} onViewportChange={setMapBounds}
             onSelectGroup={!clusteringActive && data.listings.status === 'success' ? selectGroup : undefined}
             metric={metric} selectedDistrict={clusteringActive ? null : selectedDistrict} hoveredDistrict={clusteringActive ? null : hoveredDistrict}
             showListings={clusteringActive || showListings || Boolean(comparableIds)} showBasemap={basemapVisible} showDistricts={!clusteringActive && showDistricts} focusRequest={focusRequest}
@@ -275,7 +277,8 @@ export default function Explorer() {
               },
               hoveredId: hoveredListingId, selectedId: selectedListingId, onHover: setHoveredListingId, onSelect: selectChartListing }} />)}
         {positioningOpened && <PropertyComparison hidden={!positioningActive || view !== 'map'} listings={comparison}
-          input={positioning.submitted?.input ?? null} prediction={positioning.prediction} onRemove={toggleComparable} />}
+          input={positioning.submitted?.input ?? null} prediction={positioning.prediction} onRemove={toggleComparable}
+          hoveredId={hoveredListingId} onHover={setHoveredListingId} />}
       </section>
       {view === 'listings' && <ListingRanking resource={data.listings} listings={rankedListings} allListings={groupSource}
         groupActive={groupIds !== null} selectedListingId={selectedListingId} selectionRevision={selectionRevision} onSelect={selectRankedListing} />}

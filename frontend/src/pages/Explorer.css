@@ -308,3 +308,7 @@
 .property-comparison__price td { color: var(--primary); font-weight: 700; }
 .property-comparison__price small { display: block; color: var(--text-secondary); font-weight: 400; }
 .property-comparison__difference { background: #FFF0DE; }
+
+.property-comparison__hovered { background: #E3F0F8; }
+.parallel-coordinates { display: block; max-height: 230px; margin-top: 6px; }
+.parallel-value { font-size: 10px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: #FFFFFF; stroke-width: 3px; }

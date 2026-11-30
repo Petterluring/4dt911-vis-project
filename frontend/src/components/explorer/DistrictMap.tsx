@@ -26,6 +26,8 @@ interface Props {
   comparisonIds?: ReadonlySet<string>;
   linkedListings?: ListingLocation[];
   hoveredListingId?: string | null;
+  externalHover?: ListingLocation | null;
+  hoverableListings?: ListingLocation[];
   onHoverListing?: (id: string | null) => void;
   onViewportChange?: (bounds: MapBounds) => void;
   onSelectGroup?: (ids: string[], add: boolean) => void;
@@ -56,7 +58,7 @@ function starPath(context: CanvasRenderingContext2D, x: number, y: number, outer
 
 export default function DistrictMap({ geometry, prices, listings, metric, selectedDistrict,
   hoveredDistrict, selectedListingId, showListings, showBasemap, showDistricts, focusRequest, onHover, onSelect, onSelectListing, groupIds, comparableIds, histogramIds, comparisonIds, onSelectGroup, listingScale, onDetailZoom, listingColor, highlightedListingIds, searchArea,
-  linkedListings, hoveredListingId, onHoverListing, onViewportChange }: Props) {
+  linkedListings, hoveredListingId, externalHover, hoverableListings, onHoverListing, onViewportChange }: Props) {
   const emphasizedIds = histogramIds ?? comparableIds ?? highlightedListingIds ?? groupIds;
   const container = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -78,9 +80,12 @@ export default function DistrictMap({ geometry, prices, listings, metric, select
   const districtsVisible = showDistricts && !detailZoom;
   const linkedPositions = useMemo(() => new Map(linkedListings?.map(listing =>
     [listing.id, project(listing.longitude, listing.latitude)])), [linkedListings]);
-  const hoverIndex = useMemo(() => quadtree([...linkedPositions], point => point[1][0], point => point[1][1]), [linkedPositions]);
+  const hoverPositions = useMemo(() => hoverableListings
+    ? new Map(hoverableListings.map(listing => [listing.id, project(listing.longitude, listing.latitude)] as const)) : linkedPositions, [hoverableListings, linkedPositions]);
+  const hoverIndex = useMemo(() => quadtree([...hoverPositions], point => point[1][0], point => point[1][1]), [hoverPositions]);
   const hoveredPoint = hoveredListingId ? linkedPositions.get(hoveredListingId) : undefined;
-  const hoverPosition = hoveredPoint && transform.apply(hoveredPoint);
+  const externalPoint = useMemo(() => externalHover ? project(externalHover.longitude, externalHover.latitude) : undefined, [externalHover]);
+  const hoverPosition = (hoveredPoint ?? externalPoint) && transform.apply((hoveredPoint ?? externalPoint)!);
   const hoverRadius = markerRadii(transform.k).selected + 3;
   useEffect(() => { onDetailZoom?.(detailZoom); if (detailZoom) onHover(null); }, [detailZoom, onDetailZoom, onHover]);
   const [tileError, setTileError] = useState(false);

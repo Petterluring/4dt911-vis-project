@@ -1,51 +1,75 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchListingAmenities, fetchPrediction } from '../../api/positioning';
 import type { PropertyInput } from '../../api/positioning';
 import type { ListingLocation, Resource } from '../../interfaces/explorer';
 import { formatNumber } from '../../utils/explorer';
 import { MAX_COMPARABLE_LISTINGS } from '../../utils/listing';
+import ParallelCoordinates from './ParallelCoordinates';
+import type { ParallelRow } from './ParallelCoordinates';
 
-const attributes = [
-  ['district', 'District'], ['room_type', 'Room type'], ['accommodates', 'Guests'],
-  ['bedrooms', 'Bedrooms'], ['beds', 'Beds'],
-] as const;
 const signedPrice = new Intl.NumberFormat('en-SE', { maximumFractionDigits: 0, signDisplay: 'exceptZero' });
+const sek = (price: number) => formatNumber(price) + ' SEK';
 
-function nightly(price: number | null) {
-  return price == null ? 'Unavailable' : formatNumber(price) + ' SEK';
+function PredictedPrice({ listing, prediction }: { listing: ListingLocation; prediction: Resource<number> | undefined }) {
+  const { district, room_type, accommodates, bedrooms, beds } = listing;
+  if (district == null || !room_type || accommodates == null || accommodates <= 0 || bedrooms == null || bedrooms < 0 || beds == null || beds < 0) return <>Missing property data</>;
+  if (!prediction || prediction.status === 'loading') return <span role="status">Calculating…</span>;
+  if (prediction.status === 'error') return <>{prediction.error}</>;
+  const difference = listing.price == null ? null : Math.round(prediction.data) - Math.round(listing.price);
+  return <>{sek(prediction.data)}{difference != null && <small>{signedPrice.format(difference)} SEK vs. listed price</small>}</>;
 }
 
-function ComparablePrediction({ listing, baseline }: { listing: ListingLocation; baseline: number | null }) {
-  const { id, district, room_type, accommodates, bedrooms, beds } = listing;
-  const canPredict = district != null && !!room_type && accommodates != null && accommodates > 0
-    && bedrooms != null && bedrooms >= 0 && beds != null && beds >= 0;
-  const [price, setPrice] = useState<Resource<number>>({ status: 'loading' });
+const attributes = [['district', 'District'], ['room_type', 'Room type']] as const;
+
+function useComparablePredictions(listings: ListingLocation[]) {
+  const [results, setResults] = useState<Record<string, Resource<number>>>({});
+  const settled = useRef(new Set<string>());
   useEffect(() => {
-    if (!canPredict) return;
     const request = new AbortController();
-    void fetchListingAmenities(id, request.signal)
-      .then(amenities => fetchPrediction({ district, room_type, accommodates, bedrooms, beds, amenities }, request.signal))
-      .then(result => {
-        if (!request.signal.aborted) setPrice({ status: 'success', data: result.price });
-      }).catch(() => {
-        if (!request.signal.aborted) setPrice({ status: 'error', error: 'Prediction unavailable' });
-      });
+    for (const { id, district, room_type, accommodates, bedrooms, beds } of listings) {
+      if (settled.current.has(id) || district == null || !room_type || accommodates == null || accommodates <= 0 || bedrooms == null || bedrooms < 0 || beds == null || beds < 0) continue;
+      const settle = (result: Resource<number>) => {
+        if (request.signal.aborted) return;
+        settled.current.add(id);
+        setResults(current => ({ ...current, [id]: result }));
+      };
+      void fetchListingAmenities(id, request.signal)
+        .then(amenities => fetchPrediction({ district, room_type, accommodates, bedrooms, beds, amenities }, request.signal))
+        .then(result => settle({ status: 'success', data: result.price }))
+        .catch(() => settle({ status: 'error', error: 'Prediction unavailable' }));
+    }
     return () => request.abort();
-  }, [id, district, room_type, accommodates, bedrooms, beds, canPredict]);
-  if (!canPredict) return <>Missing property data</>;
-  if (price.status === 'loading') return <span role="status">Calculating…</span>;
-  if (price.status === 'error') return <>{price.error}</>;
-  return <>{nightly(price.data)}{baseline != null && <small>{signedPrice.format(Math.round(price.data) - Math.round(baseline))} SEK vs. hypothetical</small>}</>;
+  }, [listings]);
+  return results;
 }
 
-export default function PropertyComparison({ input, prediction, listings, onRemove, hidden }: {
+const AXES = [
+  { label: 'Listed price (SEK)' },
+  { label: 'Guests', integer: true }, { label: 'Bedrooms', integer: true }, { label: 'Beds', integer: true },
+];
+const HYPOTHETICAL_ID = 'hypothetical';
+
+export default function PropertyComparison({ input, prediction, listings, onRemove, hidden, hoveredId, onHover }: {
   input: PropertyInput | null;
   prediction: Resource<{ price: number }> | null;
   listings: ListingLocation[];
   onRemove: (listing: ListingLocation) => void;
   hidden: boolean;
+  hoveredId: string | null;
+  onHover: (id: string | null) => void;
 }) {
   const baseline = prediction?.data?.price ?? null;
+  const predictions = useComparablePredictions(listings);
+  const hoverProps = (id: string) => ({ onMouseEnter: () => onHover(id), onMouseLeave: () => onHover(null) });
+  const hoverClass = (id: string, ...others: (string | false | undefined)[]) =>
+    [...others, hoveredId === id && 'property-comparison__hovered'].filter(Boolean).join(' ') || undefined;
+  const rows = useMemo<ParallelRow[]>(() => input ? [
+    { id: HYPOTHETICAL_ID, label: 'Hypothetical listing', hypothetical: true, values: [null, input.accommodates, input.bedrooms, input.beds] },
+    ...listings.map(listing => ({
+      id: listing.id, label: listing.name ?? 'Listing #' + listing.id,
+      values: [listing.price, listing.accommodates, listing.bedrooms, listing.beds],
+    })),
+  ] : [], [input, listings]);
   return <section className="property-comparison panel" aria-labelledby="property-comparison-title" hidden={hidden}>
     <header>
       <h2 id="property-comparison-title">Property comparison</h2>
@@ -55,8 +79,8 @@ export default function PropertyComparison({ input, prediction, listings, onRemo
     </header>
     {input && <table aria-label="Property comparison table">
         <thead><tr>
-          <th scope="col">Property</th><th scope="col">Hypothetical listing</th>
-          {listings.map(listing => <th key={listing.id} scope="col">
+          <th scope="col">Property</th><th scope="col" className={hoverClass(HYPOTHETICAL_ID)} {...hoverProps(HYPOTHETICAL_ID)}>Hypothetical listing</th>
+          {listings.map(listing => <th key={listing.id} scope="col" className={hoverClass(listing.id)} {...hoverProps(listing.id)}>
             <span className="property-comparison__name" title={listing.name ?? 'Listing #' + listing.id}>{listing.name ?? 'Listing #' + listing.id}</span>
             <button className="text-button" type="button" onClick={() => onRemove(listing)}
               aria-label={'Remove ' + (listing.name ?? 'listing #' + listing.id)}>Remove</button>
@@ -65,20 +89,18 @@ export default function PropertyComparison({ input, prediction, listings, onRemo
         <tbody>
           <tr className="property-comparison__price">
             <th scope="row">Predicted nightly price</th>
-            <td>{prediction?.status === 'loading' ? 'Calculating…' : nightly(baseline)}</td>
-            {listings.map(listing => <td key={listing.id}><ComparablePrediction listing={listing} baseline={baseline} /></td>)}
+            <td className={hoverClass(HYPOTHETICAL_ID)} {...hoverProps(HYPOTHETICAL_ID)}>{prediction?.status === 'loading' ? 'Calculating…' : baseline == null ? 'Unavailable' : sek(baseline)}</td>
+            {listings.map(listing => <td key={listing.id} className={hoverClass(listing.id)} {...hoverProps(listing.id)}><PredictedPrice listing={listing} prediction={predictions[listing.id]} /></td>)}
           </tr>
-          {listings.length > 0 && <tr>
-            <th scope="row">Listed nightly price</th><td>—</td>
-            {listings.map(listing => <td key={listing.id}>{nightly(listing.price)}</td>)}
-          </tr>}
           {attributes.map(([key, label]) => <tr key={key}>
-            <th scope="row">{label}</th><td>{input[key]}</td>
-            {listings.map(listing => <td key={listing.id} className={listing[key] != null && listing[key] !== input[key] ? 'property-comparison__difference' : undefined}>
+            <th scope="row">{label}</th><td className={hoverClass(HYPOTHETICAL_ID)} {...hoverProps(HYPOTHETICAL_ID)}>{input[key]}</td>
+            {listings.map(listing => <td key={listing.id} {...hoverProps(listing.id)}
+              className={hoverClass(listing.id, listing[key] != null && listing[key] !== input[key] && 'property-comparison__difference')}>
               {listing[key] ?? 'Unavailable'}
             </td>)}
           </tr>)}
         </tbody>
     </table>}
+    {input && <ParallelCoordinates axes={AXES} rows={rows} hoveredId={hoveredId} onHover={onHover} />}
   </section>;
 }
