@@ -43,7 +43,7 @@ function useComparablePredictions(listings: ListingLocation[]) {
 }
 
 const AXES = [
-  { label: 'Listed price (SEK)' }, { label: 'Predicted price (SEK)' },
+  { label: 'Listed nightly price (SEK)' }, { label: 'Predicted price (SEK)' },
   { label: 'Guests', integer: true }, { label: 'Bedrooms', integer: true }, { label: 'Beds', integer: true },
 ];
 const HYPOTHETICAL_ID = 'hypothetical';

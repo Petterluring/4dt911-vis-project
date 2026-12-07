@@ -3,10 +3,10 @@ import { DISTRICTS } from '../interfaces/explorer';
 import type { District, PriceMetric, DistrictPrices, PriceMode, ListingLocation } from '../interfaces/explorer';
 
 export const METRICS: Record<PriceMetric, { label: string; unit: string }> = {
-  average_housing_price: { label: 'Average housing price', unit: 'SEK / sale' },
-  median_housing_price: { label: 'Median housing price', unit: 'SEK / sale' },
-  average_airbnb_price: { label: 'Average Airbnb price', unit: 'SEK / night' },
-  median_airbnb_price: { label: 'Median Airbnb price', unit: 'SEK / night' },
+  average_housing_price: { label: 'Average housing valuation', unit: 'SEK' },
+  median_housing_price: { label: 'Median housing valuation', unit: 'SEK' },
+  average_airbnb_price: { label: 'Average Airbnb nightly rate', unit: 'SEK / night' },
+  median_airbnb_price: { label: 'Median Airbnb nightly rate', unit: 'SEK / night' },
 };
 export const CHART_COLORS = { low: '#DFEFF0', high: '#167D8D', selected: '#E89A45', missing: '#DCE4E8', priceRange: '#C2410C' };
 export function isDistrict(value: unknown): value is District {

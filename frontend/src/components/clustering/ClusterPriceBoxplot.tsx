@@ -11,7 +11,7 @@ interface Props {
   title?: string; description?: string; interactive?: boolean; showClusterNumbers?: boolean; compact?: boolean;
 }
 export default function ClusterPriceBoxplot({ clusters, selectedClusterId, onSelect,
-  title = 'Nightly price distributions', description = 'Boxes show the middle 50% of prices; the line marks the median. Select a box to explore its cluster.',
+  title = 'Nightly rate distributions (per night)', description = 'Boxes show the middle 50% of nightly rates; the line marks the median. Select a box to explore its cluster.',
   interactive = true, showClusterNumbers = true, compact = false }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const tooltipId = useId();
