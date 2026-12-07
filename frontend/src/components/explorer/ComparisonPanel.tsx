@@ -75,7 +75,7 @@ export default function ComparisonPanel({ resource, mode, onMode, selectedDistri
         return <Scatterplot key={id} id={id} kind="listing" title="Listing prices"
           subtitle="Each point represents one Airbnb listing." points={chartPoints} colorByPrice={colorByPrice} emptyMessage={listingChart.emptyMessage}
           xLabel={LISTING_CHART_AXES[axis]} integerX={axis !== 'review_scores_rating'} xFromZero beeswarm={beeswarm}
-          yLabel="Nightly price (SEK)" hoveredId={listingChart.hoveredId} selectedId={listingChart.selectedId}
+          yLabel="Nightly rate (SEK/night)" hoveredId={listingChart.hoveredId} selectedId={listingChart.selectedId}
           onHover={listingChart.onHover} onSelect={selectPoint} headerControls={<div className="price-chart-controls">
             <span className="chart-status">{formatNumber(chartPoints.length)} listings</span>
             <select aria-label={index === 0 ? 'Left listing chart X-axis' : 'Right listing chart X-axis'} value={axis}
@@ -86,8 +86,8 @@ export default function ComparisonPanel({ resource, mode, onMode, selectedDistri
       }) : <>
         <Scatterplot id="tourism" title="Tourism & Airbnb supply" subtitle="Each point represents one district." points={points.tourism}
           xLabel="Tourism score" yLabel="Airbnb listings" xFromZero yFromZero {...shared} />
-        <Scatterplot id="prices" title="Housing & Airbnb prices" subtitle={`${mode === 'average' ? 'Average' : 'Median'} sale and nightly prices by district.`} points={points.prices}
-          xLabel="Housing price (SEK / sale)" yLabel="Airbnb price (SEK / night)" {...shared}
+        <Scatterplot id="prices" title="Housing & Airbnb rates" subtitle={`${mode === 'average' ? 'Average' : 'Median'} property valuation and nightly rates by district.`} points={points.prices}
+          xLabel="Housing valuation" yLabel="Airbnb nightly rate (SEK / night)" {...shared}
           headerControls={<div className="price-chart-controls">{priceModeControl}{priceViewControl}</div>} />
       </>}
     </div>

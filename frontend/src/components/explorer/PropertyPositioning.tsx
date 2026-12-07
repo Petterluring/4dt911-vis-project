@@ -11,7 +11,7 @@ import type { SortDirection } from '../../utils/ranking';
 
 type Positioning = ReturnType<typeof usePositioning>;
 const sortableColumns = [
-  { key: 'price', label: 'SEK' }, { key: 'similarity', label: 'Match' },
+  { key: 'price', label: 'SEK/night' }, { key: 'similarity', label: 'Match' },
   { key: 'rating', label: 'Rating' }, { key: 'guests', label: 'Guests' },
 ] as const;
 type ComparableSortKey = typeof sortableColumns[number]['key'];
@@ -27,10 +27,10 @@ function PriceHistogram({ bins, active, highlightedCount, onSelect }: {
   const minimum = bins[0].x0 ?? 0, maximum = bins[bins.length - 1].x1 ?? minimum;
   const span = maximum - minimum;
   return <figure className="positioning-histogram">
-    <figcaption>Comparable nightly prices (SEK)</figcaption>
+    <figcaption>Comparable nightly rates (SEK/night)</figcaption>
     <p>{active.size ? `${highlightedCount} listings across ${active.size} selected price ${active.size === 1 ? 'range' : 'ranges'}.`
       : 'Select one or more bars to highlight listings on the map and in the table.'}</p>
-    <svg viewBox="0 0 280 76" role="group" aria-label="Histogram of comparable nightly prices">
+    <svg viewBox="0 0 280 76" role="group" aria-label="Histogram of comparable nightly rates">
       {bins.map((bucket, index) => {
         if (!bucket.length) return null;
         const height = 74 * bucket.length / max;
@@ -160,16 +160,16 @@ export default function PropertyPositioning({ roomTypes, onSelect, comparisonIds
     {hasEdits && <p role="status">Inputs changed. Calculate to update the results.</p>}
     {submitted && <>
     <dl className="positioning-prices">
-      <div><dt>Predicted nightly price</dt><dd>{prediction?.status === 'loading' ? 'Calculating…' : prediction?.data ? formatNumber(prediction.data.price) + ' SEK' : 'Unavailable'}</dd></div>
-      <div><dt>Comparable median</dt><dd>{comparables?.status === 'loading' ? 'Loading…' : typical == null ? 'Unavailable' : formatNumber(typical) + ' SEK'}</dd></div>
+      <div><dt>Predicted nightly rate</dt><dd>{prediction?.status === 'loading' ? 'Calculating…' : prediction?.data ? formatNumber(prediction.data.price) + ' SEK/night' : 'Unavailable'}</dd></div>
+      <div><dt>Median comparable nightly rate</dt><dd>{comparables?.status === 'loading' ? 'Loading…' : typical == null ? 'Unavailable' : formatNumber(typical) + ' SEK/night'}</dd></div>
     </dl>
     {(prediction?.status === 'error' || comparables?.status === 'error') && <div role="alert">
       {prediction?.status === 'error' && <p>{prediction.error}</p>}
       {comparables?.status === 'error' && <p>{comparables.error}</p>}
     </div>}
     {prediction?.status === 'success' && <section>
-      <h3>Model contributions (SEK)</h3>
-      {prediction.data.baseline != null && <p>Model baseline: {formatNumber(prediction.data.baseline)} SEK</p>}
+      <h3>Model contributions (SEK/night)</h3>
+      {prediction.data.baseline != null && <p>Model baseline: {formatNumber(prediction.data.baseline)} SEK/night</p>}
       {contributions.length ? <ContributionStar contributions={contributions} /> : <p>No feature contributions were returned by the model.</p>}
     </section>}
     {prices.length > 0 && <PriceHistogram bins={priceBins} active={activePriceBins} highlightedCount={highlightedPriceIds?.size ?? 0} onSelect={togglePriceBin} />}

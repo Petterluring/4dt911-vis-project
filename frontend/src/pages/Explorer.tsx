@@ -243,7 +243,7 @@ export default function Explorer() {
             <p><span className="missing-key" /> No data <span className="selected-key" /> Selected district</p></>}
             {showListings && <section className={districtLegend ? 'listing-legend listing-legend--separated' : 'listing-legend'} aria-label="Listing colours">
               {showListingPriceScale ? <>
-              <div><strong>Listing nightly price</strong><span>SEK / night</span></div>
+              <div><strong>Airbnb nightly price</strong><span>SEK / night</span></div>
               {listingScale.stops.length > 1 ? <>
                 <div className="legend-gradient" style={{
                   background: 'linear-gradient(to right, ' + listingScale.stops.map(stop => stop.color).join(', ') + ')',
