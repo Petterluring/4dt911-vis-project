@@ -87,7 +87,7 @@ export default function ComparisonPanel({ resource, mode, onMode, selectedDistri
         <Scatterplot id="tourism" title="Tourism & Airbnb supply" subtitle="Each point represents one district." points={points.tourism}
           xLabel="Tourism score" yLabel="Airbnb listings" xFromZero yFromZero {...shared} />
         <Scatterplot id="prices" title="Housing & Airbnb rates" subtitle={`${mode === 'average' ? 'Average' : 'Median'} property valuation and nightly rates by district.`} points={points.prices}
-          xLabel="Housing valuation" yLabel="Airbnb nightly rate (SEK / night)" {...shared}
+          xLabel="Housing valuation" yLabel="Nightly rate (SEK / night)" {...shared}
           headerControls={<div className="price-chart-controls">{priceModeControl}{priceViewControl}</div>} />
       </>}
     </div>
