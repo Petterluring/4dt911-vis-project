@@ -16,7 +16,6 @@ export default function DistrictDetails({ district, tooltips, prices }: Props) {
             <div><dt>Housing valuation (per m²)</dt><dd>{formatNumber(data.average_housing_price_per_m2)} <small>SEK</small></dd></div>
             <div><dt>Median Airbnb nightly rate</dt><dd>{formatNumber(data.median_airbnb_price)} <small>SEK/night</small></dd></div>
             <div><dt>Airbnb listings</dt><dd>{formatNumber(data.airbnb_listing_count)}</dd></div>
-            <div><dt>Tourism score</dt><dd>{formatNumber(data.tourism_score)}</dd></div>
             <div><dt>Average Airbnb rating</dt><dd>{formatRating(data.average_airbnb_rating)}</dd></div>
             <div><dt>Tourist attractions</dt><dd>{formatNumber(data.tourist_attractions)}</dd></div>
           </dl>}

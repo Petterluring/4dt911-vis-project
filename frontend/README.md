@@ -218,9 +218,9 @@ The table and filters use existing listing fields without backend changes.
 
 ### API and metric definitions
 
-All requests use the existing `/api` proxy and JSON POST bodies. The four routes
+All requests use the existing `/api` proxy and JSON POST bodies. The three routes
 are `/choropleth-map/district-stats`, `/choropleth-map/tooltip-statistics`,
-`/choropleth-map/listings`, and `/scatterplots/district-stats`.
+and `/choropleth-map/listings`.
 The district body contains all 11 backend district names. Listing requests include
 coordinates and the following backend-supported summary columns: `id`, `name`,
 `listing_url`, `picture_url`, `district`, `room_type`, `property_type`, `price`,
@@ -235,8 +235,7 @@ The counter reports all mapped listings. Missing prices are not converted to
 zero, and listings without prices remain on the map.
 Decimal-string aggregates are converted to
 finite numbers; missing and invalid numeric values remain null, and zero is valid.
-The scatterplot adapter reads the backend's separate `scatterplot_1` and
-`scatterplot_2` objects in the response array.
+The scatterplots reuse the district tooltip and price responses.
 
 Housing prices in the map and price scatterplot are **total selling prices in
 SEK per sale**, as currently returned by the backend, not SEK/m². Airbnb prices
@@ -249,13 +248,10 @@ The price scatterplot switches both axes between average and median together.
 The map metric can be changed independently. Every point represents a district;
 all axes and map colour scales are linear. Districts missing either chart value
 are omitted from that chart, and the count of omitted districts is displayed.
-Neither outliers nor zero scores are removed, and points are not jittered.
+Neither outliers nor zero values are removed, and points are not jittered.
 
-Tourism scores are read directly from the backend's `tourism_score` field in
-both district tooltips and SD2. The frontend does not calculate or substitute
-scores, so backend updates appear without frontend changes. Zero remains a
-valid value; missing scores are handled as missing data.
-The attractions field in the tooltip is a count, as provided by the API.
+The attractions scatterplot uses the tourist attraction and Airbnb listing counts
+from the district tooltip response. Zero remains valid; missing counts are omitted.
 
 ### District boundaries and basemap
 

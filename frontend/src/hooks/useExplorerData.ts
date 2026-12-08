@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Resource } from '../interfaces/explorer';
-import { fetchGeometry, fetchDistrictPrices, fetchDistrictTooltips, fetchListings, fetchScatterplots } from '../api/explorer';
+import { fetchGeometry, fetchDistrictPrices, fetchDistrictTooltips, fetchListings } from '../api/explorer';
 function useResource<T>(loader: (signal: AbortSignal) => Promise<T>, revision: number): Resource<T> {
   const [resource, setResource] = useState<Resource<T>>({ status: 'loading' });
   useEffect(() => {
@@ -23,6 +23,5 @@ export function useExplorerData(revision: number) {
   return {
     geometry: useResource(fetchGeometry, revision), prices: useResource(fetchDistrictPrices, revision),
     tooltips: useResource(fetchDistrictTooltips, revision), listings: useResource(fetchListings, revision),
-    scatterplots: useResource(fetchScatterplots, revision),
   };
 }

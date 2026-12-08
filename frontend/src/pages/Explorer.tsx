@@ -164,7 +164,7 @@ export default function Explorer() {
   const showListingPriceScale = metric === 'median_airbnb_price' || metric === 'average_airbnb_price';
   const districtLegend = showDistricts && !(showListings && detailZoom);
   const activeDistrict = showDistricts ? (view === 'map' ? hoveredDistrict : null) ?? selectedDistrict : null;
-  const errors = [data.geometry, data.prices, data.tooltips, data.listings, data.scatterplots].some(resource => resource.status === 'error');
+  const errors = [data.geometry, data.prices, data.tooltips, data.listings].some(resource => resource.status === 'error');
   function toggleDistricts(visible: boolean) {
     setShowDistricts(visible); setHoveredDistrict(null);
     if (!visible) setSelectedDistrict(null);
@@ -266,7 +266,7 @@ export default function Explorer() {
           {clusteringActive && <ClusterMapLegend state={clustering} />}
         </div>
         {view === 'map' && !positioningActive && (clusteringActive ? <ClusterPricePanel state={clustering} />
-          : <ComparisonPanel resource={data.scatterplots} mode={mode} onMode={setMode} selectedDistrict={selectedDistrict}
+          : <ComparisonPanel tooltips={data.tooltips} prices={data.prices} mode={mode} onMode={setMode} selectedDistrict={selectedDistrict}
             hoveredDistrict={hoveredDistrict} onHover={setHoveredDistrict} onSelect={selectDistrict}
             listingChart={{ view: priceChartView, scope: listingChartScope, axes: listingChartAxes, values: chartValues, emptyMessage: listingChartMessage, colorOf: listingScale.color,
               onView: next => { setHoveredListingId(null); setPriceChartView(next); },
@@ -309,7 +309,7 @@ export default function Explorer() {
             : <div className="map-hint panel"><p className="eyebrow">Discover Stockholm</p><h2>Find your perspective</h2><p>{view === 'map' ? 'Hover a district or select a map marker to see its details.' : 'Select a row to see the listing details.'}</p></div>}
       </div>
       {errors && sidebar !== 'clustering' && <div className="data-notice panel" role="status"><strong>Some data could not be loaded.</strong>
-          <span>{[data.prices, data.tooltips, data.listings, data.scatterplots].find(resource => resource.status === 'error')?.error ?? data.geometry.error}</span>
+          <span>{[data.prices, data.tooltips, data.listings].find(resource => resource.status === 'error')?.error ?? data.geometry.error}</span>
           <button type="button" className="text-button" onClick={() => setRevision(value => value + 1)}>Retry data</button>
       </div>}
     </aside>

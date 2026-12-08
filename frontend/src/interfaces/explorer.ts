@@ -15,16 +15,9 @@ export interface DistrictTooltip {
   average_housing_price_per_m2: number | null;
   median_airbnb_price: number | null;
   airbnb_listing_count: number | null;
-  tourism_score: number | null;
   average_airbnb_rating: number | null;
   tourist_attractions: number | null;
 }
-export interface TourismPoint {
-  district: District;
-  tourism_score: number | null;
-  airbnb_listing_count: number | null;
-}
-export interface ScatterplotStats { tourism: TourismPoint[]; prices: DistrictPrices[] }
 export interface ListingLocation {
   id: string;
   latitude: number;
