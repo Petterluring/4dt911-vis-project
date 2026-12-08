@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { DISTRICTS } from '../../interfaces/explorer';
-import type { District, ListingLocation, PriceMode, Resource, ScatterplotStats } from '../../interfaces/explorer';
+import type { District, DistrictPrices, DistrictTooltip, ListingLocation, PriceMode, Resource } from '../../interfaces/explorer';
 import { formatNumber, priceKeys } from '../../utils/explorer';
 import { LISTING_CHART_AXES } from '../../utils/listing';
 import type { ListingChartAxis, listingsForPriceChart } from '../../utils/listing';
@@ -21,20 +21,20 @@ interface ListingChart {
   onHover: (id: string | null) => void; onSelect: (listing: ListingLocation) => void;
 }
 interface Props {
-  resource: Resource<ScatterplotStats>; mode: PriceMode; onMode: (mode: PriceMode) => void;
+  tooltips: Resource<DistrictTooltip[]>; prices: Resource<DistrictPrices[]>; mode: PriceMode; onMode: (mode: PriceMode) => void;
   selectedDistrict: District | null; hoveredDistrict: District | null;
   onHover: (district: District | null) => void; onSelect: (district: District) => void;
   listingChart?: ListingChart;
 }
-export default function ComparisonPanel({ resource, mode, onMode, selectedDistrict, hoveredDistrict, onHover, onSelect, listingChart }: Props) {
+export default function ComparisonPanel({ tooltips, prices, mode, onMode, selectedDistrict, hoveredDistrict, onHover, onSelect, listingChart }: Props) {
   const [colorByPrice, setColorByPrice] = useState(false);
   const points = useMemo(() => {
     const [housing, airbnb] = priceKeys(mode);
     return {
-      tourism: resource.data?.tourism.flatMap(row => row.tourism_score == null || row.airbnb_listing_count == null ? [] : [{ id: row.district, label: row.district, x: row.tourism_score, y: row.airbnb_listing_count }]) ?? [],
-      prices: resource.data?.prices.flatMap(row => row[housing] == null || row[airbnb] == null ? [] : [{ id: row.district, label: row.district, x: row[housing], y: row[airbnb] }]) ?? [],
+      attractions: tooltips.data?.flatMap(row => row.tourist_attractions == null || row.airbnb_listing_count == null ? [] : [{ id: row.district, label: row.district, x: row.tourist_attractions, y: row.airbnb_listing_count }]) ?? [],
+      prices: prices.data?.flatMap(row => row[housing] == null || row[airbnb] == null ? [] : [{ id: row.district, label: row.district, x: row[housing], y: row[airbnb] }]) ?? [],
     };
-  }, [resource.data, mode]);
+  }, [tooltips.data, prices.data, mode]);
   const colorOf = listingChart?.colorOf;
   const listingValues = listingChart?.values;
   const listingPoints = useMemo(() => (listingValues ?? []).map(values => values.map(({ listing, x, price }) => ({
@@ -48,8 +48,7 @@ export default function ComparisonPanel({ resource, mode, onMode, selectedDistri
     if (listing) selectListing?.(listing);
   }, [listingsById, selectListing]);
 
-  const districtMessage = resource.status === 'loading' ? 'Loading district comparisons.' : resource.error;
-  const shared = { kind: 'district' as const, total: DISTRICTS.length, selectedId: selectedDistrict, hoveredId: hoveredDistrict, onHover, onSelect, emptyMessage: districtMessage };
+  const shared = { kind: 'district' as const, total: DISTRICTS.length, selectedId: selectedDistrict, hoveredId: hoveredDistrict, onHover, onSelect };
   const priceModeControl = <fieldset className="segmented"><legend className="sr-only">Housing and Airbnb price aggregation</legend>
     {(['average', 'median'] as const).map(value => <button key={value} type="button" aria-pressed={mode === value} onClick={() => onMode(value)}>{value === 'average' ? 'Average' : 'Median'}</button>)}
   </fieldset>;
@@ -84,10 +83,12 @@ export default function ComparisonPanel({ resource, mode, onMode, selectedDistri
             </select>
           </div>} />;
       }) : <>
-        <Scatterplot id="tourism" title="Tourism & Airbnb supply" subtitle="Each point represents one district." points={points.tourism}
-          xLabel="Tourism score" yLabel="Airbnb listings" xFromZero yFromZero {...shared} />
+        <Scatterplot id="attractions" title="Tourist attractions & Airbnb supply" subtitle="Each point represents one district." points={points.attractions}
+          xLabel="Tourist attractions" yLabel="Airbnb listings" xFromZero yFromZero integerX {...shared}
+          emptyMessage={tooltips.status === 'loading' ? 'Loading district comparisons.' : tooltips.error} />
         <Scatterplot id="prices" title="Housing & Airbnb rates" subtitle={`${mode === 'average' ? 'Average' : 'Median'} property valuation and nightly rates by district.`} points={points.prices}
           xLabel="Housing valuation" yLabel="Nightly rate (SEK / night)" {...shared}
+          emptyMessage={prices.status === 'loading' ? 'Loading district comparisons.' : prices.error}
           headerControls={<div className="price-chart-controls">{priceModeControl}{priceViewControl}</div>} />
       </>}
     </div>

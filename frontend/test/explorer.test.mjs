@@ -21,16 +21,20 @@ test('numeric aggregates preserve zero and reject missing or invalid values', ()
   assert.equal(api.numeric(0), 0);
   assert.equal(api.numeric('3876836.293066476054'), 3876836.293066476);
 });
-test('both scatterplot groups are read from the actual split backend envelope', () => {
-  const result = api.parseScatterplots([
-    { scatterplot_2: [{ district: 'Bromma', average_housing_price: '2000000', median_housing_price: null, average_airbnb_price: 0, median_airbnb_price: '1500' }] },
-    { scatterplot_1: [{ district: 'Bromma', tourism_score: 0, airbnb_listing_count: 295 }] },
-  ]);
-  assert.equal(result.tourism[0].tourism_score, 0);
-  assert.equal(result.prices[0].average_housing_price, 2000000);
-  assert.equal(result.prices[0].median_housing_price, null);
-  assert.equal(result.prices[0].average_airbnb_price, 0);
-  assert.throws(() => api.parseScatterplots([{ scatterplot_1: [] }]), /incomplete/);
+test('district tooltip counts preserve zero and missing values', async () => {
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/api/choropleth-map/tooltip-statistics');
+    assert.deepEqual(JSON.parse(options.body), { districts: DISTRICTS });
+    return reply([
+      { district: 'Bromma', tourist_attractions: '0', airbnb_listing_count: '295' },
+      { district: 'Farsta', tourist_attractions: null, airbnb_listing_count: 0 },
+    ]);
+  };
+  const result = await api.fetchDistrictTooltips(signal());
+  assert.equal(result[0].tourist_attractions, 0);
+  assert.equal(result[0].airbnb_listing_count, 295);
+  assert.equal(result[1].tourist_attractions, null);
+  assert.equal(result[1].airbnb_listing_count, 0);
 });
 test('listing pagination continues past invalid coordinates and deduplicates IDs', async () => {
   const offsets = [];
@@ -95,26 +99,58 @@ test('resizing preserves map zoom and the geographic center', () => {
 });
 
 
-test('comparison markup retains real zero scores, selection, missing counts and price units', async () => {
+test('comparison uses district attraction counts, including zero, and retains price data and selection', async () => {
   const { createElement } = await import('react');
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { default: ComparisonPanel } = await server.ssrLoadModule('/src/components/explorer/ComparisonPanel.tsx');
   const html = renderToStaticMarkup(createElement(ComparisonPanel, {
-    resource: { status: 'success', data: {
-      tourism: [{ district: 'Bromma', tourism_score: 0, airbnb_listing_count: 295 }, { district: 'Farsta', tourism_score: null, airbnb_listing_count: 10 }],
-      prices: [{ district: 'Bromma', average_housing_price: 4000000, median_housing_price: 3340000, average_airbnb_price: 2500, median_airbnb_price: 2081 }],
-    } },
+    tooltips: { status: 'success', data: [
+      { district: 'Bromma', tourist_attractions: 0, airbnb_listing_count: 295 },
+      { district: 'Farsta', tourist_attractions: null, airbnb_listing_count: 10 },
+      { district: 'Skarpnäck', tourist_attractions: 8, airbnb_listing_count: null },
+      { district: 'Järva', tourist_attractions: 12, airbnb_listing_count: 0 },
+    ] },
+    prices: { status: 'success', data: [{ district: 'Bromma', average_housing_price: 4000000, median_housing_price: 3340000, average_airbnb_price: 2500, median_airbnb_price: 2081 }] },
     mode: 'median', selectedDistrict: 'Bromma', hoveredDistrict: 'Bromma',
     onMode() {}, onHover() {}, onSelect() {}, onClose() {},
   }));
-  assert.equal((html.match(/<circle /g) ?? []).length, 2);
-  assert.match(html, /Housing price \(SEK \/ sale\)/);
-  assert.match(html, /Airbnb price \(SEK \/ night\)/);
-  assert.match(html, /10 without complete data/);
+  assert.equal((html.match(/<circle /g) ?? []).length, 3);
+  assert.match(html, /Housing valuation/);
+  assert.match(html, /Nightly rate \(SEK \/ night\)/);
+  assert.match(html, /9 without complete data/);
   assert.match(html, /role="tooltip"/);
   assert.doesNotMatch(html, /class="chart-readout"|class="chart-count"|comparison-panel__footer/);
   assert.match(html, /aria-pressed="true"/);
-  assert.match(html, /Tourism score/);
+  assert.match(html, /Bromma: Tourist attractions 0, Airbnb listings 295/);
+  assert.match(html, /Järva: Tourist attractions 12, Airbnb listings 0/);
+  assert.match(html, /Tourist attractions: 0/);
+  assert.doesNotMatch(html, /Tourism score/);
+});
+
+test('district overview displays attractions without a tourism score', async () => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { default: DistrictDetails } = await server.ssrLoadModule('/src/components/explorer/DistrictDetails.tsx');
+  const html = renderToStaticMarkup(createElement(DistrictDetails, {
+    district: 'Bromma', tooltips: { status: 'success', data: [
+      { district: 'Bromma', tourist_attractions: 12, airbnb_listing_count: 295 },
+    ] },
+  }));
+  assert.match(html, /<dt>Tourist attractions<\/dt><dd>12<\/dd>/);
+  assert.doesNotMatch(html, /Tourism score/);
+});
+
+test('district charts display independent loading and error states', async () => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { default: ComparisonPanel } = await server.ssrLoadModule('/src/components/explorer/ComparisonPanel.tsx');
+  const html = renderToStaticMarkup(createElement(ComparisonPanel, {
+    tooltips: { status: 'error', error: 'Tooltip request failed' },
+    prices: { status: 'success', data: [{ district: 'Bromma', median_housing_price: 100, median_airbnb_price: 50 }] },
+    mode: 'median', selectedDistrict: null, hoveredDistrict: null, onMode() {}, onHover() {}, onSelect() {},
+  }));
+  assert.match(html, /Tooltip request failed/);
+  assert.match(html, /Bromma: Housing valuation 100, Nightly rate \(SEK \/ night\) 50/);
 });
 
 test('listing beeswarm separates ties without moving prices or hover and selection rings', async () => {
@@ -157,14 +193,14 @@ test('listing chart uses the map viewport and skips listings with incomplete axe
   assert.equal(listingsForPriceChart([inside, outside, incomplete], null, 'accommodates').length, 2);
 
   const html = renderToStaticMarkup(createElement(ComparisonPanel, {
-    resource: { status: 'loading' }, mode: 'median', selectedDistrict: null, hoveredDistrict: null,
+    tooltips: { status: 'loading' }, prices: { status: 'loading' }, mode: 'median', selectedDistrict: null, hoveredDistrict: null,
     onMode() {}, onHover() {}, onSelect() {},
     listingChart: {
       view: 'listings', scope: 'map', axes: ['beds', 'accommodates'], values: [beds, guests],
       hoveredId: inside.id, selectedId: null, onView() {}, onScope() {}, onAxis() {}, onHover() {}, onSelect() {},
     },
   }));
-  assert.doesNotMatch(html, /Tourism &amp; Airbnb supply/);
+  assert.doesNotMatch(html, /Tourist attractions &amp; Airbnb supply/);
   assert.equal((html.match(/aria-label="Listing prices"/g) ?? []).length, 2);
   assert.match(html, /aria-label="Left listing chart X-axis"/);
   assert.match(html, /aria-label="Right listing chart X-axis"/);

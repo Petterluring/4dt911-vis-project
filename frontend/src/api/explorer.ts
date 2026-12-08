@@ -1,6 +1,6 @@
 import type { Geometry } from 'geojson';
 import { DISTRICTS } from '../interfaces/explorer';
-import type { DistrictGeometry, DistrictPrices, DistrictTooltip, ListingLocation, ScatterplotStats } from '../interfaces/explorer';
+import type { DistrictGeometry, DistrictPrices, DistrictTooltip, ListingLocation } from '../interfaces/explorer';
 import { boundaryDistrict, isDistrict } from '../utils/explorer';
 
 export const LISTING_COLUMNS = [
@@ -52,23 +52,9 @@ export async function fetchDistrictTooltips(signal: AbortSignal): Promise<Distri
     .flatMap(row => !isDistrict(row.district) ? [] : [{
       district: row.district, average_housing_price_per_m2: numeric(row.average_housing_price_per_m2),
       median_airbnb_price: numeric(row.median_airbnb_price), airbnb_listing_count: numeric(row.airbnb_listing_count),
-      tourism_score: numeric(row.tourism_score), average_airbnb_rating: numeric(row.average_airbnb_rating),
+      average_airbnb_rating: numeric(row.average_airbnb_rating),
       tourist_attractions: numeric(row.tourist_attractions),
     }]);
-}
-export function parseScatterplots(value: unknown): ScatterplotStats {
-  const groups = rows(value);
-  const tourismGroup = groups.find(group => Array.isArray(group.scatterplot_1));
-  const priceGroup = groups.find(group => Array.isArray(group.scatterplot_2));
-  if (!tourismGroup || !priceGroup) throw new Error('Scatterplot data is incomplete.');
-  return {
-    tourism: rows(tourismGroup.scatterplot_1).flatMap(row => !isDistrict(row.district) ? [] : [{
-      district: row.district, tourism_score: numeric(row.tourism_score), airbnb_listing_count: numeric(row.airbnb_listing_count),
-    }]), prices: prices(priceGroup.scatterplot_2),
-  };
-}
-export async function fetchScatterplots(signal: AbortSignal): Promise<ScatterplotStats> {
-  return parseScatterplots(await post('/scatterplots/district-stats', { districts: DISTRICTS }, signal));
 }
 export function parseListing(row: Row): ListingLocation | null {
   const latitude = numeric(row.latitude), longitude = numeric(row.longitude);
